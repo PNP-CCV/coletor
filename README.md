@@ -236,7 +236,7 @@ O backup é automático e fica na pasta `backups`, dentro da pasta de dados (vej
 Se a versão nova der problema, ou se a aplicação não subir depois de atualizar, dá para voltar. O `coletor update` mostra na tela os dois comandos já preenchidos, com a versão e o arquivo certos. Rode-os **nesta ordem**:
 
 ```bash
-$ coletor update --versao 1.21.0
+$ coletor update --app-version 1.21.0
 $ coletor restore "/home/usuario/.local/share/coletor/backups/coletor-backup-20261222-185059-1.21.0.tar.gz"
 ```
 
@@ -246,7 +246,7 @@ Se você não tem mais a mensagem, procure o arquivo na pasta `backups`: o nome 
 
 > ℹ️ O Coletor continua na versão escolhida até o próximo `coletor update`, que volta a baixar a mais nova.
 
-> ⚠️ A opção `coletor update --sem-backup` pula o backup. Sem ele, **não há como desfazer** essa atualização. Use só se o backup falhar e você já tiver uma cópia recente dos dados.
+> ⚠️ A opção `coletor update --no-backup` pula o backup. Sem ele, **não há como desfazer** essa atualização. Use só se o backup falhar e você já tiver uma cópia recente dos dados.
 
 ### Derrubar a stack
 
@@ -306,7 +306,7 @@ O Coletor verifica o ambiente antes de agir e, se algo estiver faltando, mostra 
 | `o serviço db não está rodando` | O `coletor backup` precisa da aplicação ligada. Rode `coletor up` e tente de novo. |
 | `a stack NÃO foi atualizada, porque a troca do executável falhou` | Nada mudou: o programa e a aplicação seguem como estavam. O motivo aparece na mesma mensagem. Se foi falha na internet, rode `coletor update` de novo. Se não resolver, troque o executável à mão com os comandos que a mensagem mostra. |
 | `a stack NÃO foi atualizada, porque o backup falhou` | A aplicação segue na versão em que estava, com os mesmos dados. O motivo aparece na mesma mensagem. Se for falta de espaço, libere espaço em disco e rode `coletor update` de novo. |
-| `versão inválida` | O `--versao` espera três números separados por ponto, como `1.21.0`. |
+| `versão inválida` | O `--app-version` espera três números separados por ponto, como `1.21.0`. |
 | `... já existe — escolha outro nome` | Já há um arquivo com esse nome. O `coletor backup` não sobrescreve arquivos; informe outro caminho. |
 | `... não é um backup do coletor` | O arquivo informado ao `coletor restore` não foi gerado pelo `coletor backup` ou está corrompido (por exemplo, uma cópia que não terminou). Nada foi alterado. |
 | `sem permissão para criar ...` | A pasta de dados do seu usuário não pôde ser criada. Verifique as permissões do seu diretório pessoal. Não use `sudo` — isso criaria os dados no perfil do root. |
