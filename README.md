@@ -17,6 +17,7 @@ Guia do usuário final: instale o Docker, prepare a máquina e suba a stack comp
    - [Ver o estado](#ver-o-estado)
    - [Acompanhar logs](#acompanhar-logs)
    - [Atualizar](#atualizar)
+   - [Voltar à versão anterior](#voltar-à-versão-anterior)
    - [Derrubar a stack](#derrubar-a-stack)
    - [Fazer backup e restaurar](#fazer-backup-e-restaurar)
 6. [Solução de problemas](#6-solução-de-problemas)
@@ -210,16 +211,37 @@ $ coletor logs web
 
 ### Atualizar
 
-Baixa a versão mais nova dos componentes e reinicia a aplicação com ela.
+Faz um backup, baixa a versão mais nova dos componentes e reinicia a aplicação com ela.
 
 ```bash
 $ coletor update
 ```
 
-> 💡 Rode um [`coletor backup`](#fazer-backup-e-restaurar) antes de atualizar: se algo der errado, dá para voltar ao estado de antes.
+O backup é automático e fica na pasta `backups`, dentro da pasta de dados (veja a tabela da [seção 4](#4-configuração-inicial)). Se ele falhar, por falta de espaço em disco, por exemplo, o Coletor **não atualiza** e a aplicação continua na versão em que estava. Ficam guardados os 3 últimos backups e todos os dos últimos 7 dias; os mais antigos são apagados na atualização seguinte.
+
+> 💡 Atualize com a aplicação ligada e sem extração ou envio em andamento. Assim o backup sai completo, traz no nome a versão que estava em uso, e nada é interrompido no meio.
+
+> ⚠️ Esses backups contêm as senhas dos provedores de dados e ficam **neste computador**. Eles servem para desfazer uma atualização, não para proteger contra a perda do disco. Para isso, continue fazendo o [`coletor backup`](#fazer-backup-e-restaurar) e guardando o arquivo em outro lugar.
 
 > ℹ️ **Antes de atualizar, o Coletor verifica se há uma versão mais nova do próprio programa.**
 > Se houver, ele **avisa, mostra o link para baixar e não atualiza a stack** — assim você troca o `coletor` primeiro e só depois sobe os componentes novos. O mesmo aviso aparece (sem bloquear) nos comandos `up`, `status`, `logs` e `down`. Se não houver internet, a verificação é ignorada e o `update` segue normalmente. A consulta é feita no máximo uma vez por dia (o resultado fica guardado), então o uso normal não fica mais lento. Para ver sua versão: `coletor --version`.
+
+### Voltar à versão anterior
+
+Se a versão nova der problema, ou se a aplicação não subir depois de atualizar, dá para voltar. O `coletor update` mostra na tela os dois comandos já preenchidos, com a versão e o arquivo certos. Rode-os **nesta ordem**:
+
+```bash
+$ coletor update --versao 1.21.0
+$ coletor restore "/home/usuario/.local/share/coletor/backups/coletor-backup-20261222-185059-1.21.0.tar.gz"
+```
+
+O primeiro sobe a versão antiga. O segundo devolve os dados de antes da atualização, porque a versão nova pode ter alterado o banco. **O que foi feito depois da atualização se perde.** Se o primeiro comando terminar em erro, rode o segundo mesmo assim.
+
+Se você não tem mais a mensagem, procure o arquivo na pasta `backups`: o nome traz a data, a hora e, se a aplicação estava ligada, a versão em uso.
+
+> ℹ️ O Coletor continua na versão escolhida até o próximo `coletor update`, que volta a baixar a mais nova.
+
+> ⚠️ A opção `coletor update --sem-backup` pula o backup. Sem ele, **não há como desfazer** essa atualização. Use só se o backup falhar e você já tiver uma cópia recente dos dados.
 
 ### Derrubar a stack
 
@@ -236,7 +258,7 @@ $ coletor down --wipe
 ```
 
 > ⚠️ **Atenção: `--wipe` apaga tudo de forma permanente**
-> Além do banco de dados, ele apaga a pasta de dados do seu usuário (a da tabela da [seção 4](#4-configuração-inicial)) por inteiro: os arquivos extraídos, as planilhas que você enviou, os registros de funcionamento (logs) e as preferências do Coletor — inclusive a porta salva pelo `--port`, que volta para a **8000**. O Coletor pede uma confirmação antes. Não há como desfazer, a não ser que você tenha um [backup](#fazer-backup-e-restaurar). Use apenas se tiver certeza de que não precisa mais de nada disso.
+> Além do banco de dados, ele apaga a pasta de dados do seu usuário (a da tabela da [seção 4](#4-configuração-inicial)) por inteiro: os arquivos extraídos, as planilhas que você enviou, os registros de funcionamento (logs) e as preferências do Coletor — inclusive a porta salva pelo `--port`, que volta para a **8000**. Os backups feitos pelo `coletor update` também são apagados. O Coletor pede uma confirmação antes. Não há como desfazer, a não ser que você tenha um [backup](#fazer-backup-e-restaurar) guardado em outro lugar. Use apenas se tiver certeza de que não precisa mais de nada disso.
 
 ### Fazer backup e restaurar
 
@@ -277,6 +299,8 @@ O Coletor verifica o ambiente antes de agir e, se algo estiver faltando, mostra 
 | `permission denied` ao falar com o Docker | Seu usuário não está no grupo `docker`. Siga a [seção 2](#linux-servidor) (`usermod -aG docker`) e reabra a sessão. **Não** resolva isso rodando o `coletor` com `sudo`. |
 | `plugin docker compose ausente` | Falta o plugin Compose. No Linux, reinstale pelo script oficial da [seção 2](#linux-servidor); no Windows/macOS, atualize o Docker Desktop. |
 | `o serviço db não está rodando` | O `coletor backup` precisa da aplicação ligada. Rode `coletor up` e tente de novo. |
+| `a stack NÃO foi atualizada, porque o backup falhou` | Nada mudou: a aplicação segue na versão em que estava. O motivo aparece na mesma mensagem. Se for falta de espaço, libere espaço em disco e rode `coletor update` de novo. |
+| `versão inválida` | O `--versao` espera três números separados por ponto, como `1.21.0`. |
 | `... já existe — escolha outro nome` | Já há um arquivo com esse nome. O `coletor backup` não sobrescreve arquivos; informe outro caminho. |
 | `... não é um backup do coletor` | O arquivo informado ao `coletor restore` não foi gerado pelo `coletor backup` ou está corrompido (por exemplo, uma cópia que não terminou). Nada foi alterado. |
 | `sem permissão para criar ...` | A pasta de dados do seu usuário não pôde ser criada. Verifique as permissões do seu diretório pessoal. Não use `sudo` — isso criaria os dados no perfil do root. |
