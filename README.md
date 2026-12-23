@@ -210,6 +210,8 @@ O Coletor cria ali a pasta `coletor` (neste exemplo, `/mnt/dados/coletor`) e mos
 
 > ⚠️ **O banco de dados não muda de lugar.** Ele fica dentro do Docker. Por isso, copiar a pasta de dados **não é um backup completo**: use o [`coletor backup`](#fazer-backup-e-restaurar), que salva o banco e os arquivos. Para levar também o banco a outro disco, mude a pasta do próprio Docker (opção [`data-root`](https://docs.docker.com/engine/daemon/)).
 
+> ⚠️ **Sua pasta `storage` é um link para outro lugar?** Quem criou esse link à mão pode continuar assim, mas o destino precisa ser uma pasta **só do Coletor**. O `coletor restore` e o `coletor down --wipe` apagam **tudo o que houver nela**, mesmo o que não for do Coletor, inclusive backups guardados ali. Para conferir no Linux, rode `ls -ld ~/.local/share/coletor/storage`: se aparecer `->`, é um link, e o caminho depois da seta é a pasta de destino. Para passar a usar o `--data-path`, desfaça o link antes.
+
 ### Homologação e produção na mesma máquina
 
 Dê um nome ao segundo ambiente com `--env` e escolha uma porta livre:
@@ -309,7 +311,7 @@ $ coletor down --wipe
 ```
 
 > ⚠️ **Atenção: `--wipe` apaga tudo de forma permanente**
-> Além do banco de dados, ele apaga a pasta de dados do seu usuário (a da tabela da [seção 4](#4-configuração-inicial)) por inteiro: os arquivos extraídos, as planilhas que você enviou, os registros de funcionamento (logs) e as preferências do Coletor — inclusive a porta salva pelo `--port`, que volta para a **8000**. Os backups feitos pelo `coletor update` também são apagados. Com `--env`, só o ambiente informado é apagado. O Coletor pede uma confirmação antes. Não há como desfazer, a não ser que você tenha um [backup](#fazer-backup-e-restaurar) guardado em outro lugar. Use apenas se tiver certeza de que não precisa mais de nada disso.
+> Além do banco de dados, ele apaga a pasta de dados do seu usuário (a da tabela da [seção 4](#4-configuração-inicial)) por inteiro: os arquivos extraídos, as planilhas que você enviou, os registros de funcionamento (logs) e as preferências do Coletor — inclusive a porta salva pelo `--port`, que volta para a **8000**. Os backups feitos pelo `coletor update` também são apagados. Com `--env`, só o ambiente informado é apagado. Se a pasta `storage` é um [link para outro lugar](#guardar-os-arquivos-em-outro-disco), ele apaga **tudo o que houver na pasta de destino**, mesmo o que não for do Coletor. O Coletor pede uma confirmação antes. Não há como desfazer, a não ser que você tenha um [backup](#fazer-backup-e-restaurar) guardado em outro lugar. Use apenas se tiver certeza de que não precisa mais de nada disso.
 
 ### Fazer backup e restaurar
 
@@ -334,6 +336,8 @@ $ coletor restore coletor-backup-20261110-163000.tar.gz
 ```
 
 O Coletor confere o arquivo, pede uma confirmação, **substitui o banco e a pasta de dados atuais** pelo conteúdo do backup e religa a aplicação. O que foi feito depois do backup se perde. Se a restauração do banco falhar no meio, o banco atual fica como estava.
+
+> ⚠️ **Se a pasta `storage` é um link para outro lugar**, a restauração apaga **tudo o que houver na pasta de destino**, mesmo o que não for do Coletor. [Veja como conferir](#guardar-os-arquivos-em-outro-disco).
 
 Funciona também para **levar o Coletor para outro servidor**: instale o Coletor no servidor novo, copie o arquivo para lá e rode o `coletor restore` — não é preciso rodar `coletor up` antes (num ambiente com `--env`, é: crie-o primeiro com `up --port`). A porta escolhida com `--port` não vem no backup: o servidor novo continua com a dele. Um backup feito numa versão anterior do Coletor também pode ser restaurado; a aplicação se ajusta ao subir.
 
