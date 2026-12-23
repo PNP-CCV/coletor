@@ -211,20 +211,25 @@ $ coletor logs web
 
 ### Atualizar
 
-Faz um backup, baixa a versão mais nova dos componentes e reinicia a aplicação com ela.
+Atualiza o próprio Coletor, faz um backup, baixa a versão mais nova dos componentes e reinicia a aplicação com ela.
 
 ```bash
 $ coletor update
 ```
+
+Primeiro, o Coletor verifica se há uma versão mais nova **do próprio programa**. Se houver, ele baixa o arquivo, confere se veio certo, troca o executável e continua a atualização sozinho. Se a troca falhar, o programa antigo continua funcionando, a aplicação **não** é atualizada e a mensagem mostra como trocar o executável à mão.
+
+> ⚠️ **Sua versão é a 0.0.14 ou anterior?** Ela ainda não troca o próprio executável. Faça isso à mão uma última vez: baixe a versão nova como na [seção 3](#3-instalar-o-coletor), coloque-a no lugar da antiga e rode `coletor update`. Seus dados não são afetados. Para ver sua versão: `coletor --version`.
+
+> 🔑 Se o `coletor` está numa pasta do sistema, como `/usr/local/bin`, ele usa o `sudo` só para trocar o executável e pode pedir a sua senha. Continue rodando `coletor update` **sem** `sudo` na frente.
+
+> ℹ️ Os comandos `up`, `status`, `logs` e `down` só avisam que há uma versão nova. Sem internet, a verificação é ignorada. No Windows, depois da troca, o programa antigo fica na mesma pasta com o nome `coletor.exe.old`, e você pode apagá-lo.
 
 O backup é automático e fica na pasta `backups`, dentro da pasta de dados (veja a tabela da [seção 4](#4-configuração-inicial)). Se ele falhar, por falta de espaço em disco, por exemplo, o Coletor **não atualiza** e a aplicação continua na versão em que estava. Ficam guardados os 3 últimos backups e todos os dos últimos 7 dias; os mais antigos são apagados na atualização seguinte.
 
 > 💡 Atualize com a aplicação ligada e sem extração ou envio em andamento. Assim o backup sai completo, traz no nome a versão que estava em uso, e nada é interrompido no meio.
 
 > ⚠️ Esses backups contêm as senhas dos provedores de dados e ficam **neste computador**. Eles servem para desfazer uma atualização, não para proteger contra a perda do disco. Para isso, continue fazendo o [`coletor backup`](#fazer-backup-e-restaurar) e guardando o arquivo em outro lugar.
-
-> ℹ️ **Antes de atualizar, o Coletor verifica se há uma versão mais nova do próprio programa.**
-> Se houver, ele **avisa, mostra o link para baixar e não atualiza a stack** — assim você troca o `coletor` primeiro e só depois sobe os componentes novos. O mesmo aviso aparece (sem bloquear) nos comandos `up`, `status`, `logs` e `down`. Se não houver internet, a verificação é ignorada e o `update` segue normalmente. A consulta é feita no máximo uma vez por dia (o resultado fica guardado), então o uso normal não fica mais lento. Para ver sua versão: `coletor --version`.
 
 ### Voltar à versão anterior
 
@@ -299,7 +304,8 @@ O Coletor verifica o ambiente antes de agir e, se algo estiver faltando, mostra 
 | `permission denied` ao falar com o Docker | Seu usuário não está no grupo `docker`. Siga a [seção 2](#linux-servidor) (`usermod -aG docker`) e reabra a sessão. **Não** resolva isso rodando o `coletor` com `sudo`. |
 | `plugin docker compose ausente` | Falta o plugin Compose. No Linux, reinstale pelo script oficial da [seção 2](#linux-servidor); no Windows/macOS, atualize o Docker Desktop. |
 | `o serviço db não está rodando` | O `coletor backup` precisa da aplicação ligada. Rode `coletor up` e tente de novo. |
-| `a stack NÃO foi atualizada, porque o backup falhou` | Nada mudou: a aplicação segue na versão em que estava. O motivo aparece na mesma mensagem. Se for falta de espaço, libere espaço em disco e rode `coletor update` de novo. |
+| `a stack NÃO foi atualizada, porque a troca do executável falhou` | Nada mudou: o programa e a aplicação seguem como estavam. O motivo aparece na mesma mensagem. Se foi falha na internet, rode `coletor update` de novo. Se não resolver, troque o executável à mão com os comandos que a mensagem mostra. |
+| `a stack NÃO foi atualizada, porque o backup falhou` | A aplicação segue na versão em que estava, com os mesmos dados. O motivo aparece na mesma mensagem. Se for falta de espaço, libere espaço em disco e rode `coletor update` de novo. |
 | `versão inválida` | O `--versao` espera três números separados por ponto, como `1.21.0`. |
 | `... já existe — escolha outro nome` | Já há um arquivo com esse nome. O `coletor backup` não sobrescreve arquivos; informe outro caminho. |
 | `... não é um backup do coletor` | O arquivo informado ao `coletor restore` não foi gerado pelo `coletor backup` ou está corrompido (por exemplo, uma cópia que não terminou). Nada foi alterado. |
