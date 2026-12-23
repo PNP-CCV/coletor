@@ -14,6 +14,8 @@ Guia do usuário final: instale o Docker, prepare a máquina e suba a stack comp
 4. [Configuração inicial](#4-configuração-inicial)
 5. [Usando o Coletor](#5-usando-o-coletor)
    - [Subir a stack](#subir-a-stack)
+   - [Guardar os arquivos em outro disco](#guardar-os-arquivos-em-outro-disco)
+   - [Homologação e produção na mesma máquina](#homologação-e-produção-na-mesma-máquina)
    - [Ver o estado](#ver-o-estado)
    - [Acompanhar logs](#acompanhar-logs)
    - [Atualizar](#atualizar)
@@ -154,7 +156,7 @@ PS> .\coletor.exe --help
 Só existem dois pontos de atenção no primeiro uso:
 
 > ⚠️ **1. Não rode o Coletor com `sudo`**
-> A pasta de dados fica no diretório do **seu usuário**, então o Coletor **não precisa de administrador**. Rodar com `sudo` criaria os dados no perfil errado (o do root) e poderia confundir as próximas execuções. No Linux, basta seu usuário estar no grupo `docker` (veja a [seção 2](#linux-servidor)); no Windows/macOS, o Docker Desktop já cuida disso.
+> A pasta de dados fica no diretório do **seu usuário**, então o Coletor **não precisa de administrador**. Com `sudo`, a pasta seria a do root, e o Coletor recusaria a aplicação criada pelo seu usuário. No Linux, basta seu usuário estar no grupo `docker` (veja a [seção 2](#linux-servidor)); no Windows/macOS, o Docker Desktop já cuida disso.
 
 > ⚠️ **2. O primeiro `coletor up` baixa as imagens**
 > Na primeira vez, o Coletor baixa os componentes da aplicação pela internet. Pode levar alguns minutos, dependendo da conexão. Nas próximas vezes é quase instantâneo.
@@ -166,6 +168,8 @@ Os dados ficam guardados numa pasta do **seu usuário**, gerenciada pelo própri
 | Linux | `~/.local/share/coletor` |
 | macOS | `~/Library/Application Support/coletor` |
 | Windows | `%LocalAppData%\coletor` |
+
+Para usar outro disco, veja [Guardar os arquivos em outro disco](#guardar-os-arquivos-em-outro-disco).
 
 ## 5. Usando o Coletor
 
@@ -188,6 +192,48 @@ $ coletor up --port 9090
 ```
 
 > A porta escolhida **fica salva**: os próximos `coletor up` e `coletor update` continuam usando a 9090, sem precisar repetir `--port`. Para voltar ao padrão, rode `coletor up --port 8000`.
+
+### Guardar os arquivos em outro disco
+
+Os arquivos extraídos, as planilhas enviadas, os logs e os backups automáticos ficam na pasta de dados (a da tabela da [seção 4](#4-configuração-inicial)). Para guardá-los em outro disco, informe uma pasta dele:
+
+```bash
+$ coletor up --data-path /mnt/dados
+```
+
+O Coletor cria ali a pasta `coletor` (neste exemplo, `/mnt/dados/coletor`) e mostra o caminho. A escolha **fica salva**: não repita a opção nos próximos comandos.
+
+- **Se você já usa o Coletor**, ele não move os dados sozinho. O comando não altera nada e mostra os comandos para movê-los. Rode-os na ordem; a aplicação fica desligada até o último.
+- **Se faltar permissão no disco**, ele mostra os comandos para criar a pasta para o seu usuário.
+- **Para voltar à pasta padrão**, informe a pasta que contém a padrão. No Linux: `coletor up --data-path ~/.local/share`.
+- **No Linux**, configure o disco no `/etc/fstab`, para ele ser montado antes do Docker quando a máquina liga. Se o disco não estiver montado, o Coletor avisa e não segue.
+
+> ⚠️ **O banco de dados não muda de lugar.** Ele fica dentro do Docker. Por isso, copiar a pasta de dados **não é um backup completo**: use o [`coletor backup`](#fazer-backup-e-restaurar), que salva o banco e os arquivos. Para levar também o banco a outro disco, mude a pasta do próprio Docker (opção [`data-root`](https://docs.docker.com/engine/daemon/)).
+
+### Homologação e produção na mesma máquina
+
+Dê um nome ao segundo ambiente com `--env` e escolha uma porta livre:
+
+```bash
+$ coletor --env homolog up --port 8001
+```
+
+O ambiente `homolog` tem banco, pasta de dados, porta, versão e backups só dele, e abre na porta 8001. O que você já usava continua como estava, na porta 8000. Cada um é ativado à parte, com o ambiente e o secret correspondentes da PNP.
+
+Daí em diante, **repita o `--env homolog` em todos os comandos** desse ambiente. Sem ele, o comando age sobre o ambiente padrão:
+
+```bash
+$ coletor --env homolog status
+$ coletor --env homolog update
+$ coletor --env homolog down
+```
+
+- O nome aceita letras minúsculas, números e hífen, com até 30 caracteres. Um login como `ana.silva` vira `ana-silva`.
+- Só o `up` com `--port` cria um ambiente. Um nome digitado errado em outro comando dá erro e não altera nada.
+- Atualizar um ambiente não muda a versão da aplicação no outro. O executável `coletor` é um só para todos.
+- Duas aplicações ligadas usam o dobro de memória.
+
+> ⚠️ **Não restaure um backup de produção em homologação.** O banco restaurado continua ligado à PNP de produção.
 
 ### Ver o estado
 
@@ -263,7 +309,7 @@ $ coletor down --wipe
 ```
 
 > ⚠️ **Atenção: `--wipe` apaga tudo de forma permanente**
-> Além do banco de dados, ele apaga a pasta de dados do seu usuário (a da tabela da [seção 4](#4-configuração-inicial)) por inteiro: os arquivos extraídos, as planilhas que você enviou, os registros de funcionamento (logs) e as preferências do Coletor — inclusive a porta salva pelo `--port`, que volta para a **8000**. Os backups feitos pelo `coletor update` também são apagados. O Coletor pede uma confirmação antes. Não há como desfazer, a não ser que você tenha um [backup](#fazer-backup-e-restaurar) guardado em outro lugar. Use apenas se tiver certeza de que não precisa mais de nada disso.
+> Além do banco de dados, ele apaga a pasta de dados do seu usuário (a da tabela da [seção 4](#4-configuração-inicial)) por inteiro: os arquivos extraídos, as planilhas que você enviou, os registros de funcionamento (logs) e as preferências do Coletor — inclusive a porta salva pelo `--port`, que volta para a **8000**. Os backups feitos pelo `coletor update` também são apagados. Com `--env`, só o ambiente informado é apagado. O Coletor pede uma confirmação antes. Não há como desfazer, a não ser que você tenha um [backup](#fazer-backup-e-restaurar) guardado em outro lugar. Use apenas se tiver certeza de que não precisa mais de nada disso.
 
 ### Fazer backup e restaurar
 
@@ -289,7 +335,7 @@ $ coletor restore coletor-backup-20261110-163000.tar.gz
 
 O Coletor confere o arquivo, pede uma confirmação, **substitui o banco e a pasta de dados atuais** pelo conteúdo do backup e religa a aplicação. O que foi feito depois do backup se perde. Se a restauração do banco falhar no meio, o banco atual fica como estava.
 
-Funciona também para **levar o Coletor para outro servidor**: instale o Coletor no servidor novo, copie o arquivo para lá e rode o `coletor restore` — não é preciso rodar `coletor up` antes. A porta escolhida com `--port` não vem no backup: o servidor novo continua com a dele. Um backup feito numa versão anterior do Coletor também pode ser restaurado; a aplicação se ajusta ao subir.
+Funciona também para **levar o Coletor para outro servidor**: instale o Coletor no servidor novo, copie o arquivo para lá e rode o `coletor restore` — não é preciso rodar `coletor up` antes (num ambiente com `--env`, é: crie-o primeiro com `up --port`). A porta escolhida com `--port` não vem no backup: o servidor novo continua com a dele. Um backup feito numa versão anterior do Coletor também pode ser restaurado; a aplicação se ajusta ao subir.
 
 > ℹ️ O backup é feito com a aplicação ligada. Se uma extração estiver gravando arquivos naquele instante, o arquivo dela pode ficar incompleto no backup. Para um backup garantido, faça-o quando não houver extração em andamento.
 
@@ -306,10 +352,27 @@ O Coletor verifica o ambiente antes de agir e, se algo estiver faltando, mostra 
 | `o serviço db não está rodando` | O `coletor backup` precisa da aplicação ligada. Rode `coletor up` e tente de novo. |
 | `a stack NÃO foi atualizada, porque a troca do executável falhou` | Nada mudou: o programa e a aplicação seguem como estavam. O motivo aparece na mesma mensagem. Se foi falha na internet, rode `coletor update` de novo. Se não resolver, troque o executável à mão com os comandos que a mensagem mostra. |
 | `a stack NÃO foi atualizada, porque o backup falhou` | A aplicação segue na versão em que estava, com os mesmos dados. O motivo aparece na mesma mensagem. Se for falta de espaço, libere espaço em disco e rode `coletor update` de novo. |
+| `a stack do ambiente ... é de outra instalação desta máquina` | Outro usuário criou essa aplicação; a mensagem mostra a pasta dele. Se ela é sua, use o mesmo usuário da primeira vez, com ou sem `sudo`. Se não é, crie um ambiente só seu com [`--env`](#homologação-e-produção-na-mesma-máquina). Se é sua e a pasta do seu usuário mudou de caminho, veja [abaixo](#a-aplicação-é-sua-mas-o-coletor-diz-que-é-de-outra-instalação). |
+| `já existe um banco do ambiente ... neste Docker` | Há um banco, mas nenhum dado seu na pasta. Se o banco é seu, crie a pasta indicada e repita o comando. Se não é, crie um ambiente só seu com `--env`. |
+| `o ambiente ... não existe` | Confira o nome dado em `--env`. Para criar o ambiente, use `up` com `--port`. |
+| `não foi possível descobrir a versão mais nova da aplicação` | Confira a internet, ou informe a versão com o comando que a mensagem mostra. |
+| `não há registro da versão da aplicação que o usava` | A pasta de dados se perdeu, mas o banco não. Rode o comando mostrado com a versão que estava em uso. |
+| `O disco está montado?` | A pasta escolhida com `--data-path` não está acessível. Monte o disco e repita. A mensagem mostra também o que fazer se ele mudou de caminho ou se perdeu. |
+| `há dados do coletor nas duas pastas` | Confira qual das duas está completa, renomeie a pasta `storage` da outra e repita o comando. |
 | `versão inválida` | O `--app-version` espera três números separados por ponto, como `1.21.0`. |
 | `... já existe — escolha outro nome` | Já há um arquivo com esse nome. O `coletor backup` não sobrescreve arquivos; informe outro caminho. |
 | `... não é um backup do coletor` | O arquivo informado ao `coletor restore` não foi gerado pelo `coletor backup` ou está corrompido (por exemplo, uma cópia que não terminou). Nada foi alterado. |
 | `sem permissão para criar ...` | A pasta de dados do seu usuário não pôde ser criada. Verifique as permissões do seu diretório pessoal. Não use `sudo` — isso criaria os dados no perfil do root. |
+
+### A aplicação é sua, mas o Coletor diz que é de outra instalação
+
+Acontece quando a pasta do seu usuário mudou de caminho. Confira a pasta mostrada na mensagem. Se os dados são mesmo seus, remova os containers e rode `coletor up` de novo. Isso não apaga o banco nem os arquivos:
+
+```bash
+$ docker rm -f $(docker ps -aq --filter label=com.docker.compose.project=coletorpnp)
+```
+
+Num ambiente criado com `--env homolog`, o nome no fim é `coletorpnp-homolog`.
 
 > **Continua com problema?**
 > Rode `coletor status` e `coletor logs` para ver o que os serviços estão reportando, e leve essas informações para o suporte técnico.
